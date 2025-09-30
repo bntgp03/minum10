@@ -1,0 +1,52 @@
+// File: test_pairing.js
+
+const {
+    default: makeWASocket,
+    useMultiFileAuthState
+} = require('@whiskeysockets/baileys');
+
+// --- (WAJIB DIISI) Masukkan nomor WhatsApp yang akan dijadikan bot ---
+const NOMOR_BOT = '6289647417373';
+// --------------------------------------------------------------------
+
+async function connectTestWithPairingCode() {
+    console.log('Memulai tes koneksi final...');
+
+    if (NOMOR_BOT === ${NOMOR_BOT} || !NOMOR_BOT) {
+        console.error('❌ KESALAHAN: Harap isi variabel NOMOR_BOT.');
+        return;
+    }
+
+    const { state, saveCreds } = await useMultiFileAuthState('auth_final_test');
+    const sock = makeWASocket({
+        auth: state,
+        browser: ['Tes Final', 'Chrome', '100.0'],
+        logger: require('pino')({ level: 'silent' }),
+    });
+
+    sock.ev.on('creds.update', saveCreds);
+
+    if (!sock.authState.creds.registered) {
+        console.log(`Meminta Pairing Code untuk nomor: ${NOMOR_BOT}`);
+        try {
+            const code = await sock.requestPairingCode(NOMOR_BOT);
+            console.log('------------------------------------------------');
+            console.log('PAIRING CODE ANDA:', `${code.slice(0, 4)}-${code.slice(4, 8)}`);
+            console.log('------------------------------------------------');
+            console.log('Segera masukkan kode ini di aplikasi WhatsApp Anda.');
+        } catch (error) {
+            console.error('❌ Gagal meminta pairing code:', error.message || error);
+        }
+    }
+
+    sock.ev.on('connection.update', (update) => {
+        const { connection } = update;
+        if (connection === 'open') {
+            console.log('✅✅✅ SELAMAT! Koneksi BERHASIL! ✅✅✅');
+        } else if (connection === 'close') {
+            console.log('❌ Koneksi terputus.');
+        }
+    });
+}
+
+connectTestWithPairingCode();
